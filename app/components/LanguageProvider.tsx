@@ -8,10 +8,7 @@ import {
   ReactNode,
 } from "react";
 
-import {
-  translations,
-  Language,
-} from "@/lib/translations";
+import { translations, Language } from "@/lib/translations";
 
 type Translation = (typeof translations)[Language];
 
@@ -21,41 +18,22 @@ type LanguageContextType = {
   t: Translation;
 };
 
-const LanguageContext = createContext<
-  LanguageContextType | undefined
->(undefined);
+const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export function LanguageProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const [language, setLanguageState] =
-    useState<Language>("en");
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const [language, setLanguageState] = useState<Language>("en");
 
   useEffect(() => {
-    const savedLanguage = localStorage.getItem(
-      "atoz-language"
-    ) as Language | null;
-
-    if (
-      savedLanguage === "ar" ||
-      savedLanguage === "en"
-    ) {
+    const savedLanguage = localStorage.getItem("atoz-language");
+    if (savedLanguage === "ar" || savedLanguage === "en" || savedLanguage === "tr") {
       setLanguageState(savedLanguage);
     }
   }, []);
 
   useEffect(() => {
     document.documentElement.lang = language;
-
-    document.documentElement.dir =
-      language === "ar" ? "rtl" : "ltr";
-
-    localStorage.setItem(
-      "atoz-language",
-      language
-    );
+    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+    localStorage.setItem("atoz-language", language);
   }, [language]);
 
   function setLanguage(newLanguage: Language) {
@@ -65,13 +43,7 @@ export function LanguageProvider({
   const t = translations[language];
 
   return (
-    <LanguageContext.Provider
-      value={{
-        language,
-        setLanguage,
-        t,
-      }}
-    >
+    <LanguageContext.Provider value={{ language, setLanguage, t }}>
       {children}
     </LanguageContext.Provider>
   );
@@ -79,12 +51,8 @@ export function LanguageProvider({
 
 export function useLanguage() {
   const context = useContext(LanguageContext);
-
   if (!context) {
-    throw new Error(
-      "useLanguage must be used inside LanguageProvider"
-    );
+    throw new Error("useLanguage must be used inside LanguageProvider");
   }
-
   return context;
 }

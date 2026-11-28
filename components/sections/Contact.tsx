@@ -419,10 +419,43 @@ ${location || "لم يتم تحديد الموقع"}
 
 شكرًا لكم.
 `.trim();;
-  const whatsappMessage = isArabic
-    ? arabicMessage
-    : englishMessage;
+  const turkishMessage = `
+*Yeni Temizlik Hizmeti Rezervasyonu*
 
+*Müşteri Bilgileri*
+Ad Soyad: ${name}
+E-posta: ${email}
+Telefon: ${phone}
+
+*Hizmet Detayları*
+Hizmet Bölgesi: ${area}
+Açık Adres: ${address}
+Mülk Türü: ${propertyType}
+Mülk Büyüklüğü: ${propertySize}
+Temizlik Türü: ${cleaningType}
+Tahmini Fiyat: ${
+  estimatedPrice
+    ? `${estimatedPrice.toLocaleString("en-US")} EGP`
+    : "Lütfen bizimle iletişime geçin"
+}
+
+Rezervasyon Tarihi: ${bookingDate}
+Rezervasyon Saati: ${bookingTime}
+
+*Müşteri Konumu*
+${location || "Konum paylaşılmadı"}
+
+Temizlik hizmeti için rezervasyon yapmak istiyorum.
+
+Teşekkür ederim.
+`.trim();
+
+const whatsappMessage =
+  language === "tr"
+    ? turkishMessage
+    : isArabic
+      ? arabicMessage
+      : englishMessage;
 
   const whatsappUrl =
     `https://wa.me/${WHATSAPP_NUMBER}?text=` +
@@ -976,10 +1009,6 @@ className="relative py-20 sm:py-24 lg:py-32 overflow-hidden"
       </option>
 
       {[
-       "08:00 AM",
-  "08:30 AM",
-  "09:00 AM",
-  "09:30 AM",
   "10:00 AM",
   "10:30 AM",
   "11:00 AM",
@@ -991,7 +1020,11 @@ className="relative py-20 sm:py-24 lg:py-32 overflow-hidden"
   "02:00 PM",
   "02:30 PM",
   "03:00 PM",
-      ].map((time) => (
+  "03:30 PM",
+  "04:00 PM",
+  "04:30 PM",
+  "05:00 PM",
+].map((time) => (
         <option
           key={time}
           value={time}
@@ -1075,6 +1108,13 @@ className="relative py-20 sm:py-24 lg:py-32 overflow-hidden"
 
 );
 }
+
+
+
+
+
+
+
 
 
 

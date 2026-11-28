@@ -1,4 +1,4 @@
-﻿import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 import { createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { PRICES } from "../../../../lib/prices";
@@ -38,7 +38,7 @@ type FlowData = {
   area?: string | null;
 }[];
   existingBooking?: boolean;
-  language?: "ar" | "en";
+  language?: "ar" | "en" | "tr";
   lastMessageId?: string;
 };
 
@@ -658,41 +658,75 @@ async function askAppointment(to: string, data: FlowData) {
   );
 }
 
-async function askAppointmentTime(to: string, data: FlowData) {
+async function askAppointmentTime(to: string, data: FlowData, page: 1 | 2 = 1) {
   const language = getLanguage(data);
   await saveContact(to, { flow_step: "booking_time", flow_data: data });
 
-  const rows = [9, 10, 11, 12, 13, 14, 15].map((hour) => {
+  const rows = Array.from({ length: 15 }, (_, i) => {
+    const totalMinutes = 10 * 60 + i * 30;
+    const hour = Math.floor(totalMinutes / 60);
+    const minute = totalMinutes % 60;
+    const time24 = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
     const hour12 = hour > 12 ? hour - 12 : hour;
-    const time24 = `${String(hour).padStart(2, "0")}:00`;
-    const title = `${String(hour12).padStart(2, "0")}:00 ${hour < 12 ? "AM" : "PM"}`;
+    const title = `${String(hour12).padStart(2, "0")}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
     return { id: `appointment_time_${time24}`, title, description: time24 };
   });
+
+  const pageRows = page === 1
+    ? [
+        ...rows.slice(0, 8),
+        {
+          id: "appointment_time_more",
+          title: data.language === "tr" ? "Daha fazla saat" : t(language, "عرض المزيد من المواعيد", "More available times"),
+          description: data.language === "tr" ? "Diğer saatleri göster" : t(language, "المواعيد من 2 إلى 5", "Times from 2 PM to 5 PM"),
+        },
+      ]
+    : rows.slice(8);
 
   await sendList(
     to,
     t(language, "🕐 اختر وقت الموعد:", "🕐 Choose the appointment time:"),
     t(language, "اختيار الوقت", "Choose time"),
-    [
-      {
-        title: t(language, "الأوقات المتاحة", "Available times"),
-        rows,
-      },
-    ]
+    [{ title: t(language, "الأوقات المتاحة", "Available times"), rows: pageRows }]
   );
 }
 
-async function askCustomAppointmentTime(to: string, data: FlowData) {
+async function askCustomAppointmentTime(to: string, data: FlowData, page: 1 | 2 = 1) {
   const language = getLanguage(data);
   await saveContact(to, { flow_step: "booking_custom_time", flow_data: data });
-  const rows = [9,10,11,12,13,14,15].map(hour => {
-    const hour12 = hour > 12 ? hour - 12 : hour;
-    const time24 = `${String(hour).padStart(2,"0")}:00`;
-    return { id: `custom_time_${time24}`, title: `${String(hour12).padStart(2,"0")}:00 ${hour < 12 ? "AM" : "PM"}`, description: time24 };
-  });
-  await sendList(to, t(language, "🕐 اختر وقت الموعد:", "🕐 Choose the appointment time:"), t(language, "اختيار الوقت", "Choose time"), [{ title: t(language, "الأوقات المتاحة", "Available times"), rows }]);
-}
 
+  const rows = Array.from({ length: 15 }, (_, i) => {
+    const totalMinutes = 10 * 60 + i * 30;
+    const hour = Math.floor(totalMinutes / 60);
+    const minute = totalMinutes % 60;
+    const time24 = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+    const hour12 = hour > 12 ? hour - 12 : hour;
+
+    return {
+      id: `custom_time_${time24}`,
+      title: `${String(hour12).padStart(2, "0")}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`,
+      description: time24,
+    };
+  });
+
+  const pageRows = page === 1
+    ? [
+        ...rows.slice(0, 8),
+        {
+          id: "custom_time_more",
+          title: data.language === "tr" ? "Daha fazla saat" : t(language, "عرض المزيد من المواعيد", "More available times"),
+          description: data.language === "tr" ? "Diğer saatleri göster" : t(language, "المواعيد من 2 إلى 5", "Times from 2 PM to 5 PM"),
+        },
+      ]
+    : rows.slice(8);
+
+  await sendList(
+    to,
+    t(language, "🕐 اختر وقت الموعد:", "🕐 Choose the appointment time:"),
+    t(language, "اختيار الوقت", "Choose time"),
+    [{ title: t(language, "الأوقات المتاحة", "Available times"), rows: pageRows }]
+  );
+}
 async function askAddress(to: string, data: FlowData) {
   const language = getLanguage(data);
   await saveContact(to, {
@@ -1382,6 +1416,10 @@ async function handleListReply(
     return;
   }
 
+  if (step === "booking_time" && replyId === "appointment_time_more") {
+    await askAppointmentTime(to, data, 2);
+    return;
+  }
   if (step === "booking_time") {
     if (!replyId.startsWith("appointment_time_")) {
       await sendText(to, t(language, "يرجى اختيار الوقت من القائمة.", "Please choose a time from the list."));
@@ -1389,20 +1427,42 @@ async function handleListReply(
     }
 
     const time24 = replyId.replace("appointment_time_", "");
-    const hour = Number(time24.split(":")[0]);
+    const validTimes = Array.from({ length: 15 }, (_, i) => {
+      const totalMinutes = 10 * 60 + i * 30;
+      return `${String(Math.floor(totalMinutes / 60)).padStart(2, "0")}:${String(totalMinutes % 60).padStart(2, "0")}`;
+    });
+    if (!validTimes.includes(time24)) {
+      await sendText(to, t(language, "الوقت المختار غير متاح. يرجى الاختيار من القائمة.", "The selected time is unavailable. Please choose from the list."));
+      await askAppointmentTime(to, data);
+      return;
+    }
+    const [hourText, minuteText] = time24.split(":"); const hour = Number(hourText); const minute = Number(minuteText);
     const hour12 = hour > 12 ? hour - 12 : hour;
-    const time = `${String(hour12).padStart(2, "0")}:00 ${hour < 12 ? "AM" : "PM"}`;
+    const time = `${String(hour12).padStart(2, "0")}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
 
     await askAddress(to, { ...data, time });
     return;
   }
 
+  if (step === "booking_custom_time" && replyId === "custom_time_more") {
+    await askCustomAppointmentTime(to, data, 2);
+    return;
+  }
   if (step === "booking_custom_time") {
     if (!replyId.startsWith("custom_time_")) { await sendText(to, t(language, "يرجى اختيار الوقت من القائمة.", "Please choose a time from the list.")); return; }
     const time24 = replyId.replace("custom_time_", "");
-    const hour = Number(time24.split(":")[0]);
+    const validTimes = Array.from({ length: 15 }, (_, i) => {
+      const totalMinutes = 10 * 60 + i * 30;
+      return `${String(Math.floor(totalMinutes / 60)).padStart(2, "0")}:${String(totalMinutes % 60).padStart(2, "0")}`;
+    });
+    if (!validTimes.includes(time24)) {
+      await sendText(to, t(language, "الوقت المختار غير متاح. يرجى الاختيار من القائمة.", "The selected time is unavailable. Please choose from the list."));
+      await askCustomAppointmentTime(to, data);
+      return;
+    }
+    const [hourText, minuteText] = time24.split(":"); const hour = Number(hourText); const minute = Number(minuteText);
     const hour12 = hour > 12 ? hour - 12 : hour;
-    const nextData = { ...data, time: `${String(hour12).padStart(2,"0")}:00 ${hour < 12 ? "AM" : "PM"}` };
+    const nextData = { ...data, time: `${String(hour12).padStart(2,"0")}:${String(minute).padStart(2,"0")} ${hour < 12 ? "AM" : "PM"}` };
     await askAddress(to, nextData);
     return;
   }

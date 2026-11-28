@@ -13,9 +13,12 @@ export default function Footer() {
 
   const isArabic = language === "ar";
 
-  const whatsappMessage = isArabic
+  const whatsappMessage =
+  language === "ar"
     ? "مرحباً، أريد حجز خدمة تنظيف. أود معرفة المزيد عن خدماتكم."
-    : "Hello, I would like to book a cleaning service. I would like to know more about your services.";
+    : language === "tr"
+      ? "Merhaba, temizlik hizmeti için rezervasyon yapmak istiyorum. Hizmetleriniz hakkında daha fazla bilgi almak istiyorum."
+      : "Hello, I would like to book a cleaning service. I would like to know more about your services.";
 
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
     whatsappMessage
