@@ -64,6 +64,7 @@ export const translations = {
       },
       carWashing: {
         title: "Car Washing",
+        description: "Professional car washing at your parking location with convenient monthly subscriptions.",
         features: [
           "Monthly subscriptions",
           "Regular scheduled washes",
@@ -333,6 +334,7 @@ export const translations = {
       },
       carWashing: {
         title: "تنظيف السيارات",
+        description: "خدمة غسيل سيارات احترافية في مكان انتظار سيارتك مع اشتراكات شهرية مريحة.",
         features: [
           "اشتراكات شهرية",
           "مواعيد غسيل منتظمة",
@@ -581,6 +583,7 @@ export const translations = {
       },
       carWashing: {
         title: "Araç Yıkama",
+        description: "Aracınızın park yerinde profesyonel yıkama ve kolay aylık abonelik hizmeti.",
         features: ["Aylık abonelikler", "Düzenli planlanmış yıkamalar", "Aracınızın park yerinde hizmet"],
         badge: "YENİ",
         cta: "Şimdi Abone Ol",
