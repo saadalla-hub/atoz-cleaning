@@ -168,14 +168,18 @@ return ( <section
 
       <a
   href={`https://wa.me/${WHATSAPP_NUMBER}?${new URLSearchParams({
-    text:
-      language === "ar"
-        ? userName
-          ? `مرحبًا، أنا ${userName}، وأود حجز خدمة تنظيف.`
-          : "مرحبًا، أود حجز خدمة تنظيف."
-        : userName
-          ? `Hello, my name is ${userName}. I would like to book a cleaning service.`
-          : "Hello, I would like to book a cleaning service."
+   text:
+  language === "ar"
+    ? userName
+      ? `مرحبًا، أنا ${userName}، وأود حجز خدمة تنظيف.`
+      : "مرحبًا، أود حجز خدمة تنظيف."
+    : language === "tr"
+      ? userName
+        ? `Merhaba, benim adım ${userName}. Temizlik hizmeti rezervasyonu yapmak istiyorum.`
+        : "Merhaba, temizlik hizmeti rezervasyonu yapmak istiyorum."
+      : userName
+        ? `Hello, my name is ${userName}. I would like to book a cleaning service.`
+        : "Hello, I would like to book a cleaning service."
   }).toString()}`}
   target="_blank"
   rel="noopener noreferrer"

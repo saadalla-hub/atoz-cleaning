@@ -227,13 +227,18 @@ useEffect(() => {
 
                     <motion.a
                      href={`https://wa.me/${WHATSAPP_NUMBER}?${new URLSearchParams({
-  text: isArabic
+  text:
+  language === "ar"
     ? (userName
         ? `مرحبًا، أنا ${userName}، وأود حجز خدمة تنظيف ${translatedService.title}.`
         : `مرحبًا، أود حجز خدمة تنظيف ${translatedService.title}.`)
-    : (userName
-        ? `Hello, my name is ${userName}. I would like to book ${translatedService.title}.`
-        : `Hello, I would like to book ${translatedService.title}.`)
+    : language === "tr"
+      ? (userName
+          ? `Merhaba, benim adım ${userName}. ${translatedService.title} hizmeti için rezervasyon yapmak istiyorum.`
+          : `${translatedService.title} hizmeti için rezervasyon yapmak istiyorum.`)
+      : (userName
+          ? `Hello, my name is ${userName}. I would like to book ${translatedService.title}.`
+          : `Hello, I would like to book ${translatedService.title}.`)
 }).toString()}`}
                       target="_blank"
                       rel="noopener noreferrer"
